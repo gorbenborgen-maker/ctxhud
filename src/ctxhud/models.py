@@ -6,6 +6,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
+from ctxhud import __version__
+
 
 class AgentKind(str, Enum):
     """Supported cloud coding agent kinds."""
@@ -306,7 +308,7 @@ class HudSnapshot:
     mcp_audits: list[McpServerAudit] = field(default_factory=list)
     radar_alerts: list[LoopAlert] = field(default_factory=list)
     demo_mode: bool = False
-    version: str = "0.1.0"
+    version: str = __version__
 
     @property
     def total_cost_usd(self) -> float:

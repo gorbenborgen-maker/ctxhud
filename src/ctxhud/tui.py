@@ -114,6 +114,10 @@ def build_hud_renderable(
     snapshot: HudSnapshot,
     ascii_mode: bool = False,
     width: int | None = None,
+    *,
+    show_all: bool = False,
+    active_only: bool = False,
+    max_idle_rows: int = 8,
 ) -> Group:
     """Build the full Rich renderable for a HudSnapshot."""
     tbl_box = box.ASCII if ascii_mode else box.SIMPLE_HEAVY
@@ -166,7 +170,23 @@ def build_hud_renderable(
         cloud_table.add_column("COST", justify="right", no_wrap=True)
         cloud_table.add_column("STATUS", no_wrap=True)
 
-    for s in snapshot.sessions:
+    active_sessions = [s for s in snapshot.sessions if s.status != SessionStatus.IDLE]
+    idle_sessions = sorted(
+        [s for s in snapshot.sessions if s.status == SessionStatus.IDLE],
+        key=lambda s: s.last_activity_ts,
+        reverse=True,
+    )
+    hidden_idle = 0
+    if active_only:
+        visible_sessions = active_sessions
+        hidden_idle = len(idle_sessions)
+    elif not show_all and max_idle_rows >= 0 and len(idle_sessions) > max_idle_rows:
+        visible_sessions = active_sessions + idle_sessions[:max_idle_rows]
+        hidden_idle = len(idle_sessions) - max_idle_rows
+    else:
+        visible_sessions = active_sessions + idle_sessions
+
+    for s in visible_sessions:
         bar_col = "red" if s.context_pct >= 85 else ("yellow" if s.context_pct >= 65 else "cyan")
         safe_project = sanitize_terminal_text(s.project)
         safe_model = sanitize_terminal_text(s.model)
@@ -202,7 +222,18 @@ def build_hud_renderable(
                 Text(s.status.value, style=_status_style(s.status)),
             )
 
-    if not snapshot.sessions:
+    if hidden_idle > 0:
+        label = "IDLE hidden" if active_only else "older IDLE"
+        note_txt = Text(
+            f"(+{hidden_idle} {label}; --all)",
+            style="dim",
+        )
+        if compact:
+            cloud_table.add_row(Text("...", style="dim"), note_txt, "-", "-", "-", "-", Text("IDLE", style="dim"))
+        else:
+            cloud_table.add_row(Text("...", style="dim"), note_txt, "-", "-", "-", "-", "-", Text("IDLE", style="dim"))
+
+    if not visible_sessions and hidden_idle == 0:
         if compact:
             cloud_table.add_row("-", "No active sessions", "-", "-", "-", "-", "IDLE")
         else:
@@ -302,8 +333,23 @@ def build_hud_renderable(
     return Group(header_panel, cloud_table, attr_panel, local_table, radar_panel)
 
 
-def render_once(snapshot: HudSnapshot, force_ascii: bool = False, console: Console | None = None) -> None:
+def render_once(
+    snapshot: HudSnapshot,
+    force_ascii: bool = False,
+    console: Console | None = None,
+    *,
+    show_all: bool = False,
+    active_only: bool = False,
+) -> None:
     """Render a single snapshot to the terminal."""
     ascii_mode = should_use_ascii(force_ascii=force_ascii)
     con = console or Console(safe_box=ascii_mode)
-    con.print(build_hud_renderable(snapshot, ascii_mode=ascii_mode, width=con.width))
+    con.print(
+        build_hud_renderable(
+            snapshot,
+            ascii_mode=ascii_mode,
+            width=con.width,
+            show_all=show_all,
+            active_only=active_only,
+        )
+    )

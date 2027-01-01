@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ctxhud"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local-first terminal HUD for AI coding agents: context window pressure, prompt cache TTL, loop detection, MCP schema bloat audit, and local LLM KV-cache monitoring."
 readme = "README.md"
 license = "Apache-2.0"

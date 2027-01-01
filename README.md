@@ -13,6 +13,8 @@ uvx ctxhud --demo
 
 Created and maintained by **[gorbenborgen-maker](https://github.com/gorbenborgen-maker)**.
 
+![ctxhud live terminal HUD](docs/live-hud.png)
+
 ---
 
 ## Why `ctxhud`?
@@ -98,6 +100,8 @@ pip install "ctxhud[system]"
 ctxhud                              # Live Rich HUD (cloud agents + local LLMs)
 ctxhud --demo                       # Live simulated dashboard (5 cloud + 2 local)
 ctxhud --once                       # Render a single snapshot and exit
+ctxhud --active-only                # Hide IDLE sessions in TUI output
+ctxhud --all                        # Show all IDLE sessions without collapsing
 ctxhud --once --json                # Emit structured JSON snapshot
 ctxhud --ascii                      # ASCII/BMP fallback for legacy Windows conhost.exe
 ctxhud --notify                     # Enable opt-in OS notifications for alerts

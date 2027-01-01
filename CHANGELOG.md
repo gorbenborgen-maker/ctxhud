@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Project author and maintainer: **gorbenborgen-maker**.
 
+## [0.1.1] - 2027-01-01
+
+UX & documentation polish release by **gorbenborgen-maker**.
+
+### Added
+- **Smart TUI IDLE session collapsing**: By default, `ctxhud` keeps all active (`RUNNING` / `WAITING_FOR_INPUT` / `LOOPING` / `ERROR`) sessions visible and shows the 8 most recent `IDLE` sessions with a compact summary row so `Local LLMs` and `Attention Radar` stay visible on one terminal screen.
+- **New TUI filter flags**: `--active-only` (hide `IDLE` sessions) and `--all` (expand all `IDLE` sessions without collapsing).
+- **Live HUD screenshot**: Added `docs/live-hud.png` to `README.md`.
+
+### Fixed
+- **Cross-platform regression tests**: Made symlink and hook shell regression checks Windows-safe (`WinError 1314` / `os.name == "nt"`) and Python 3.12+ recursion-limit safe.
+
 ## [0.1.0] - 2027-01-01
 
 Initial production release of `ctxhud` (Stage 1 + Stage 2 + Stage 3 complete) by **gorbenborgen-maker**.

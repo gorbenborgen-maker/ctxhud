@@ -119,6 +119,9 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--notify", action="store_true", help="Enable opt-in OS notifications.")
     parser.add_argument("--interval", type=float, default=1.5, help="Refresh interval in seconds (default: 1.5).")
     parser.add_argument("--no-local", action="store_true", help="Skip loopback local LLM probes.")
+    view_grp = parser.add_mutually_exclusive_group()
+    view_grp.add_argument("--active-only", action="store_true", help="Hide IDLE sessions in TUI output.")
+    view_grp.add_argument("--all", dest="show_all", action="store_true", help="Show all IDLE sessions without collapsing.")
 
     sub = parser.add_subparsers(dest="command")
 
@@ -267,7 +270,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.json:
                 print(json.dumps(snap.to_dict(), indent=2))
             else:
-                render_once(snap, force_ascii=args.ascii)
+                render_once(snap, force_ascii=args.ascii, show_all=args.show_all, active_only=args.active_only)
             return 0
 
         console = Console(safe_box=ascii_mode)
@@ -283,7 +286,7 @@ def main(argv: list[str] | None = None) -> int:
                     cloud_adapters=cloud_adapters,
                 )
                 _dispatch_notifications(snap, notifier)
-                live.update(build_hud_renderable(snap, ascii_mode=ascii_mode, width=console.width))
+                live.update(build_hud_renderable(snap, ascii_mode=ascii_mode, width=console.width, show_all=args.show_all, active_only=args.active_only))
                 tick += 1
                 time.sleep(interval)
     except KeyboardInterrupt:

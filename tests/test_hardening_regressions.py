@@ -82,9 +82,6 @@ def test_safe_int_and_json_recursion_and_overflow() -> None:
     res = safe_json_loads(deep)
     assert res is None or isinstance(res, list)
     with patch("ctxhud.adapters.base.json.loads", side_effect=RecursionError("deep")):
-        res = safe_json_loads(deep)
-    assert res is None or isinstance(res, list)
-    with patch("ctxhud.adapters.base.json.loads", side_effect=RecursionError("deep")):
         assert safe_json_loads(deep) is None
     assert safe_json_loads("{bad") is None
 
@@ -436,3 +433,63 @@ def test_bound_helpers() -> None:
 
 def test_math_finite_sanity() -> None:
     assert math.isfinite(estimate_cost("gpt-5", TokenBreakdown(input_tokens=1000)))
+
+
+def test_tui_collapses_older_idle_sessions_and_respects_flags() -> None:
+    from io import StringIO
+
+    from rich.console import Console
+
+    from ctxhud.tui import build_hud_renderable
+
+    sessions = [
+        SessionSnapshot(
+            session_id="active-1",
+            agent=AgentKind.CLAUDE_CODE,
+            model="claude-sonnet-4-5",
+            status=SessionStatus.RUNNING,
+            project="active-proj",
+            source_path="/tmp/a",
+            context_used_tokens=500,
+            context_window_tokens=1000,
+            compaction_threshold_tokens=800,
+            last_activity_ts=1000.0,
+        )
+    ]
+    for i in range(12):
+        sessions.append(
+            SessionSnapshot(
+                session_id=f"idle-{i}",
+                agent=AgentKind.OPENCODE,
+                model="ollama/qwen3:8b",
+                status=SessionStatus.IDLE,
+                project=f"idle-proj-{i}",
+                source_path=f"/tmp/i{i}",
+                context_used_tokens=100,
+                context_window_tokens=1000,
+                compaction_threshold_tokens=800,
+                last_activity_ts=100.0 + i,
+            )
+        )
+    snap = HudSnapshot(generated_at=1000.0, sessions=sessions, version="0.1.1")
+
+    def _render(**kwargs) -> str:
+        buf = StringIO()
+        con = Console(file=buf, width=120, force_terminal=False)
+        con.print(build_hud_renderable(snap, ascii_mode=True, width=120, **kwargs))
+        return buf.getvalue()
+
+    default_out = _render()
+    assert "active-proj" in default_out
+    assert "+4 older IDLE; --all" in default_out
+    assert "idle-proj-11" in default_out
+    assert "idle-proj-0" not in default_out
+
+    all_out = _render(show_all=True)
+    assert "idle-proj-0" in all_out
+    assert "older IDLE; --all" not in all_out
+
+    active_out = _render(active_only=True)
+    assert "active-proj" in active_out
+    assert "+12 IDLE hidden; --all" in active_out
+    assert "idle-proj-11" not in active_out
