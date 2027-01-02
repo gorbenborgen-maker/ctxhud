@@ -120,13 +120,43 @@ ctxhud hooks --apply                # Safely merge hooks into ~/.claude/settings
 ctxhud hooks --uninstall            # Remove ctxhud-managed hooks cleanly
 ```
 
----
+## Part of the Local-First AI Agent Stack
 
-## Synergy with `prefixprobe`
+Built and maintained by **[gorbenborgen-maker](https://github.com/gorbenborgen-maker)** — all 7 tools are **Apache-2.0**, offline-first, zero-telemetry, and verified together in a single Python 3.10–3.13 environment with **zero dependency conflicts**.
 
-When **Cache Doctor** flags `SUBAGENT_PREFIX_SHIFT`, `INSTRUCTION_EDIT`, or `MODEL_SWITCH`, it means your shared prompt prefix diverged before the KV-cache checkpoint and caused a cold recompute. Pair `ctxhud` with **`prefixprobe`** to diff exact prompt-prefix byte/token boundaries across turns and pinpoint the exact header, tool schema, or system instruction line that invalidated the cache.
+<p align="center">
+  <a href="https://github.com/gorbenborgen-maker">
+    <img src="https://raw.githubusercontent.com/gorbenborgen-maker/gorbenborgen-maker/main/stack-architecture.svg" alt="Local-First AI Agent Stack Architecture" width="100%">
+  </a>
+</p>
 
----
+### Why connect `ctxhud` with the rest of the stack?
+
+- **Cache Doctor → `prefixbrace` deep-dive:** When `ctxhud` flags `SUBAGENT_PREFIX_SHIFT`, `INSTRUCTION_EDIT`, or `MODEL_SWITCH`, hand the trace to `prefixbrace` to diff exact prompt-prefix byte/token boundaries and locate the exact line that caused a cold recompute.
+- **MCP bloat audit → `CallBrace` + `mcpbrace` hardening:** When `ctxhud mcp-audit` surfaces oversized MCP tool schemas eating your context window, trim them dynamically through `CallBrace` (`:8787`) and sandbox the underlying MCP server with `mcpbrace`.
+- **Live local GPU/VRAM companion:** Keep `ctxhud` open in a split pane while running `converse-local` (`:8788`) agent workflows or `quantbrace` GGUF quantization benchmarks against Ollama/llama.cpp/vLLM.
+
+```bash
+# Install the entire stack in one clean venv (zero dependency conflicts)
+pip install callbrace converse-local prefixbrace ctxhud sigdiff mcpbrace quantbrace
+
+# 1. Watch live context saturation, KV-cache health & local Ollama VRAM
+ctxhud
+
+# 2. Spot bloated MCP schemas, then sandbox the server with mcpbrace
+ctxhud mcp-audit
+mcpbrace run --config mcpbrace.toml -- npx -y @modelcontextprotocol/server-filesystem ./workspace
+```
+
+| Project | Latest | Port / Mode | Role in the Stack |
+| :--- | :---: | :---: | :--- |
+| **[CallBrace](https://github.com/gorbenborgen-maker/callbrace)** | `v2.4.8` | `:8787` | OpenAI/Anthropic/Responses tool-call repair proxy, MCP schema diet & loop guard |
+| **[converse-local](https://github.com/gorbenborgen-maker/converse-local)** | `v0.3.6` | `:8788` | Local AWS Bedrock Converse / ConverseStream emulator, guardrails & VCR cassettes |
+| **[prefixbrace](https://github.com/gorbenborgen-maker/prefixbrace)** | `v0.3.0` | `:8790 / CLI` | Runtime & CI prompt/KV-cache drift auditor (`PP001`–`PP012`, SARIF/JUnit) |
+| **[ctxhud](https://github.com/gorbenborgen-maker/ctxhud)** *(this repo)* | `v0.1.1` | `TUI / CLI` | Live terminal HUD, cache doctor, MCP bloat audit & HTML/SVG flamegraph |
+| **[mcpbrace](https://github.com/gorbenborgen-maker/mcpbrace)** | `v1.0.0` | `stdio / CLI` | Zero-dependency sandbox, schema lockfile & policy firewall for local MCP servers |
+| **[quantbrace](https://github.com/gorbenborgen-maker/quantbrace)** | `v1.0.0` | `CLI / CI` | Zero-dependency GGUF inspector & quantization-drift CI gate (JSON/tool/KL) |
+| **[sigdiff](https://github.com/gorbenborgen-maker/sigdiff)** | `v1.0.0` | `CLI / CI` | Zero-dependency statistical CI regression gate (Wilson CI, McNemar, Bootstrap, SPRT) |
 
 ## Attribution & License
 
